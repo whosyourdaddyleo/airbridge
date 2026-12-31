@@ -1,0 +1,14 @@
+# 生成产物与运行时文件（不要提交）
+airbridge_web_out/
+airbridge_out/
+sender/out/
+out/
+*.log
+*.miora
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

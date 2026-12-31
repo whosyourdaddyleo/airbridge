@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AirBridge 发送端 · 文档转屏幕二维码</title>
+<style>
+:root{
+  --ink:#101828; --sub:#475467; --mut:#667085; --line:#e4e7ec; --line2:#eef1f5;
+  --card:#ffffff; --bg:#f2f4f8; --accent:#1d4ed8; --accent-d:#1e40af; --teal:#0e7490;
+  --ok:#067647; --ok-bg:#ecfdf3; --ok-line:#abefc6;
+  --warn:#b54708; --warn-bg:#fffaeb; --warn-line:#fedf89;
+  --err:#b42318; --err-bg:#fef3f2; --err-line:#fecdca;
+  --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.16);
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px 72px}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 16px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--accent),var(--teal));
+  box-shadow:0 6px 16px -8px rgba(29,78,216,.6)}
+.logo svg{width:22px;height:22px;display:block}
+.brand h1{font-size:17px;line-height:1.25;margin:0;letter-spacing:.2px}
+.brand p{margin:2px 0 0;font-size:12px;color:var(--mut)}
+.tag{flex:none;font-size:12px;color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-line);
+  padding:4px 10px;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.tag i{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+
+/* panels */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px;margin-bottom:14px}
+.panel h2{font-size:14px;margin:0 0 12px;font-weight:600;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.panel h2 .n{width:20px;height:20px;border-radius:6px;background:#eef2ff;color:var(--accent);font-size:12px;
+  display:grid;place-items:center;font-weight:700}
+.panel h2 .aside{margin-left:auto;font-weight:400;font-size:12px;color:var(--mut)}
+
+/* tabs */
+.tabs{display:inline-flex;background:#f2f4f8;border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px;margin-bottom:12px}
+.tab{appearance:none;border:0;background:transparent;border-radius:8px;padding:7px 16px;font-size:13.5px;font-weight:500;
+  color:var(--sub);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.tab svg{width:15px;height:15px}
+.tab.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.tab:hover:not(.on){color:var(--ink)}
+
+/* dropzone */
+.drop{border:1.5px dashed #c8d0dc;border-radius:12px;background:#fafbfd;padding:22px 16px;text-align:center;cursor:pointer;
+  transition:.15s;position:relative}
+.drop:hover{border-color:var(--accent);background:#f5f8ff}
+.drop.over{border-color:var(--accent);background:#eef4ff;box-shadow:inset 0 0 0 3px rgba(29,78,216,.08)}
+.drop .ic{width:42px;height:42px;margin:0 auto 6px;border-radius:12px;background:#eef2ff;color:var(--accent);display:grid;place-items:center}
+.drop .ic svg{width:22px;height:22px}
+.drop .t1{font-size:14px;font-weight:600}
+.drop .t2{font-size:12.5px;color:var(--mut);margin-top:3px}
+.drop .t3{font-size:12px;color:var(--mut);margin-top:8px;line-height:1.7}
+.drop .t3 b{font-weight:600;color:var(--sub)}
+
+/* file chip */
+.chip{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff}
+.chip .fic{width:38px;height:38px;border-radius:10px;flex:none;display:grid;place-items:center;font-size:10.5px;font-weight:700;
+  letter-spacing:.3px;color:#fff;background:#475467;text-transform:uppercase}
+.chip .fic.docx{background:#185abd}
+.chip .fic.md,.chip .fic.markdown{background:#0e7490}
+.chip .fic.txt,.chip .fic.other{background:#667085}
+.chip .fmain{min-width:0;flex:1 1 auto}
+.chip .fname{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .fmeta{font-size:12px;color:var(--mut);margin-top:1px}
+.chip .fnote{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.6}
+.srcinfo{margin-top:8px;font-size:12px;color:var(--mut);line-height:1.7}
+
+/* text area */
+.ta{width:100%;min-height:190px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px 13px;
+  background:#fff;line-height:1.7;font-size:14px;outline:none;transition:.15s}
+.ta:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+.ta::placeholder{color:#98a2b3}
+.tabar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px}
+.cnt{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--sub);cursor:pointer;user-select:none}
+.check input{width:16px;height:16px;accent-color:var(--accent);margin:0;cursor:pointer}
+.hintline{font-size:12px;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-line);
+  padding:5px 9px;border-radius:8px;margin-top:8px}
+
+/* options */
+.opts{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.optrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:4px;min-width:130px;flex:1 1 140px}
+.field label{font-size:12px;color:var(--mut)}
+.input,.select{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13.5px;background:#fff;outline:none}
+.input:focus,.select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.seg label{padding:8px 12px;font-size:13px;cursor:pointer;color:var(--sub);border-right:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.seg label:last-child{border-right:0}
+.seg input{display:none}
+.seg input:checked+span{color:var(--accent)}
+.seg label:has(input:checked){background:#eef4ff;color:var(--accent);font-weight:600}
+.adv{margin-top:10px}
+.adv summary{cursor:pointer;font-size:12.5px;color:var(--sub);list-style:none;display:inline-flex;align-items:center;gap:5px;user-select:none}
+.adv summary::-webkit-details-marker{display:none}
+.adv summary::before{content:"▸";font-size:11px;transition:.15s}
+.adv[open] summary::before{transform:rotate(90deg)}
+.adv .advgrid{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+.adv .field{flex:0 1 170px}
+
+/* buttons */
+.btn{appearance:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;
+  font-size:13.5px;font-weight:500;cursor:pointer;transition:.15s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;
+  text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:#c8d0dc;background:#fafbfc}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 14px -8px rgba(29,78,216,.9)}
+.btn.primary:hover{background:var(--accent-d);border-color:var(--accent-d);color:#fff}
+.btn.ghost{background:#f8fafc}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:9px}
+.btn.lg{padding:12px 22px;font-size:15px;border-radius:12px;font-weight:600}
+.btn[disabled]{opacity:.5;cursor:not-allowed;box-shadow:none;transform:none}
+.btn.link{border:0;background:transparent;color:var(--mut);padding:6px 8px;font-size:12.5px}
+.btn.link:hover{color:var(--accent);background:transparent}
+
+/* generate row */
+.genrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+.genhint{font-size:12px;color:var(--mut);line-height:1.7;flex:1 1 240px}
+.errbox{margin-top:12px;background:var(--err-bg);border:1px solid var(--err-line);color:var(--err);
+  border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.65}
+.okbox{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok);border-radius:10px;padding:9px 12px;font-size:13px}
+
+/* result */
+.res-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.res-ic{width:30px;height:30px;border-radius:50%;background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok);display:grid;place-items:center;flex:none}
+.res-ic svg{width:16px;height:16px}
+.res-title{font-size:15px;font-weight:600}
+.res-name{font-size:13px;color:var(--mut);min-width:0;flex:1 1 160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{border:1px solid var(--line);border-radius:11px;padding:9px 11px;background:#fbfcfe;min-width:0}
+.tile .k{font-size:11.5px;color:var(--mut);letter-spacing:.2px}
+.tile .v{font-size:15px;font-weight:600;margin-top:2px;word-break:break-all;font-variant-numeric:tabular-nums}
+.tile .v.mono{font-family:var(--mono);font-size:13.5px;letter-spacing:.3px}
+.tile .s{font-size:11.5px;color:var(--mut);margin-top:1px}
+.notes{margin-top:12px;border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:11px;padding:10px 12px}
+.notes .nh{font-size:12.5px;font-weight:600;color:var(--warn);display:flex;align-items:center;gap:6px}
+.notes ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#7a4a0a;line-height:1.8}
+.notes.none{border-color:var(--line);background:#fbfcfe}
+.notes.none .nh{color:var(--sub);font-weight:500}
+.actrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.acthint{font-size:12px;color:var(--mut);line-height:1.65;flex:1 1 220px}
+.acthint b{color:var(--sub);font-weight:600}
+.singlewrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:4px}
+.singlewrap img{width:230px;max-width:60vw;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;image-rendering:pixelated}
+
+/* history */
+.hlist{display:flex;flex-direction:column;gap:8px}
+.hrow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:#fff}
+.hrow.err{background:#fffbfa;border-color:var(--err-line)}
+.hmain{min-width:0;flex:1 1 auto}
+.hname{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmeta{font-size:12px;color:var(--mut);margin-top:1px;font-variant-numeric:tabular-nums}
+.empty{font-size:13px;color:var(--mut);padding:4px 2px}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(16,24,40,.46);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{width:min(520px,100%);max-height:calc(100vh - 36px);overflow:auto;background:#fff;border-radius:18px;
+  box-shadow:0 28px 70px -22px rgba(16,24,40,.5);padding:22px 22px 18px}
+.mtitle{font-size:16px;font-weight:700;letter-spacing:.2px}
+.msub{font-size:12.5px;color:var(--mut);margin-top:2px}
+.ringwrap{display:flex;align-items:center;justify-content:center;margin:16px 0 10px}
+.ringbox{position:relative;width:132px;height:132px}
+.ringbox svg{width:132px;height:132px;transform:rotate(-90deg);display:block}
+.ringbox .bg{stroke:#eef1f5}
+.ringbox .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .25s ease}
+.ringtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ringtxt b{font-size:28px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.ringtxt small{font-size:11.5px;color:var(--mut);margin-top:4px}
+.mmsg{text-align:center;font-size:13.5px;color:var(--sub);min-height:22px;margin-bottom:14px}
+.steps{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:7px}
+.steps li{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--mut)}
+.steps li .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid #d0d5dd;flex:none;display:grid;place-items:center;font-size:10px;color:transparent;transition:.2s}
+.steps li.active{color:var(--ink);font-weight:600}
+.steps li.active .dot{border-color:var(--accent);background:#eef4ff}
+.steps li.active .dot::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1s ease-in-out infinite}
+.steps li.done{color:var(--sub)}
+.steps li.done .dot{border-color:var(--ok);background:var(--ok);color:#fff}
+.steps li.done .dot::after{content:"✓"}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+.mfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line2);padding-top:12px}
+.mfoot .el{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mres-ic{width:46px;height:46px;border-radius:50%;margin:2px auto 8px;display:grid;place-items:center}
+.mres-ic.ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok)}
+.mres-ic.bad{background:var(--err-bg);border:1px solid var(--err-line);color:var(--err)}
+.mres-ic svg{width:24px;height:24px}
+.cerr{background:var(--err-bg);border:1px solid var(--err-line);color:var(--err);border-radius:11px;padding:10px 12px;font-size:13px;line-height:1.7;word-break:break-word}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:#101828;color:#fff;font-size:13px;
+  padding:10px 16px;border-radius:11px;box-shadow:0 14px 34px -12px rgba(16,24,40,.5);opacity:0;pointer-events:none;
+  transition:.22s;z-index:80;max-width:min(520px,90vw);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot-note{text-align:center;font-size:12px;color:var(--mut);line-height:1.8;margin-top:8px}
+.foot-note code{font-family:var(--mono);font-size:11.5px;background:#e9edf3;padding:1px 6px;border-radius:5px}
+
+@media(max-width:560px){
+  .wrap{padding:12px 12px 60px}
+  .brand p{display:none}
+  .panel{padding:14px}
+  .genrow .btn.lg{width:100%;justify-content:center}
+  .drop{padding:18px 12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/>
+        </svg>
+      </div>
+      <div>
+        <h1>AirBridge 发送端</h1>
+        <p>材料 → 屏幕二维码 · 纯本机运行，不联网、不上传</p>
+      </div>
+    </div>
+    <span class="tag"><i></i>仅监听 127.0.0.1</span>
+  </header>
+
+  <!-- 输入 -->
+  <section class="panel">
+    <h2><span class="n">1</span>选择材料<span class="aside">产物只写在本机磁盘，内容仅通过屏幕二维码传到接收设备</span></h2>
+
+    <div class="tabs" role="tablist">
+      <button class="tab on" id="tabFile" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        上传文件
+      </button>
+      <button class="tab" id="tabText" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg>
+        录入文本
+      </button>
+    </div>
+
+    <!-- 文件面板 -->
+    <div id="paneFile">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="选择文件">
+        <div class="ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        </div>
+        <div class="t1">点击选择文件，或把文件拖到这里</div>
+        <div class="t2">支持 <b>.docx</b> · <b>.md</b> · <b>.txt</b> · .csv / .json / .xml / .html 等纯文本</div>
+        <div class="t3">Word 文档会解析为 Markdown（标题 / 列表 / 表格 / 加粗）；<br>图片保留占位符，字体字号版式不迁移；<b>.doc 与 .pdf 不支持</b>，请先另存为 .docx 或 .txt。</div>
+        <input type="file" id="fileInput" hidden accept=".docx,.md,.markdown,.txt,.text,.log,.csv,.json,.xml,.html,.htm,.doc,.pdf">
+      </div>
+
+      <div id="chipWrap" hidden>
+        <div class="chip">
+          <div class="fic" id="chipIc">DOCX</div>
+          <div class="fmain">
+            <div class="fname" id="chipName"></div>
+            <div class="fmeta" id="chipMeta"></div>
+            <div class="fnote" id="chipNote"></div>
+          </div>
+          <button class="btn sm ghost" id="btnRepick" type="button">更换</button>
+          <button class="btn sm link" id="btnClearFile" type="button">移除</button>
+        </div>
+        <div class="srcinfo" id="chipExtra"></div>
+      </div>
+    </div>
+
+    <!-- 文本面板 -->
+    <div id="paneText" hidden>
+      <textarea class="ta" id="textArea" spellcheck="false" placeholder="在此输入或粘贴要传出的文字材料…&#10;&#10;支持 Markdown：标题 #、列表 - / 1.、加粗 **、表格 | a | b |、代码块 ``` 等。"></textarea>
+      <div class="tabar">
+        <span class="cnt" id="charCount">0 字 · 0 行</span>
+        <label class="check" id="mdWrap"><input type="checkbox" id="mdCheck"><span>按 Markdown 解析（保留标题 / 列表 / 加粗 / 表格）</span></label>
+      </div>
+      <div class="hintline" id="mdHint" hidden>检测到 Markdown 排版，已自动勾选“按 Markdown 解析”；如只想原样传纯文本可手动取消。</div>
+    </div>
+
+    <!-- 选项 -->
+    <div class="opts">
+      <div class="optrow">
+        <div class="field" style="flex:1 1 200px">
+          <label for="nameInput">材料名称（选填，随包带到接收端）</label>
+          <input class="input" id="nameInput" maxlength="120" placeholder="默认取文件名 / “文本材料”">
+        </div>
+        <div class="field" style="flex:0 0 auto">
+          <label>传输模式</label>
+          <div class="seg" id="modeSeg">
+            <label><input type="radio" name="mode" value="multi" checked><span>多帧轮播（推荐）</span></label>
+            <label><input type="radio" name="mode" value="single"><span>单张（≤约 900 汉字）</span></label>
+          </div>
+        </div>
+      </div>
+
+      <details class="adv" id="adv">
+        <summary>高级选项（一般不用改）</summary>
+        <div class="advgrid">
+          <div class="field">
+            <label for="optInterval">每帧停留（秒）</label>
+            <input class="input" id="optInterval" type="number" min="0.5" max="5" step="0.1" value="1.2">
+          </div>
+          <div class="field">
+            <label for="optChunk">每帧字节数（小=更易扫）</label>
+            <input class="input" id="optChunk" type="number" min="200" max="2100" step="100" value="1000">
+          </div>
+          <div class="field">
+            <label for="optEcc">二维码纠错</label>
+            <select class="select" id="optEcc">
+              <option value="L" selected>L（容量最大，推荐）</option>
+              <option value="M">M</option>
+              <option value="Q">Q</option>
+              <option value="H">H</option>
+            </select>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="errbox" id="formErr" hidden></div>
+
+    <div class="genrow">
+      <button class="btn primary lg" id="btnGen" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/></svg>
+        <span id="btnGenTxt">生成二维码播放页</span>
+      </button>
+      <div class="genhint">生成过程有浮窗进度；完成后点“打开播放页”会在<b>新标签页</b>打开全屏轮播二维码，接收设备用摄像头对准屏幕扫码。</div>
+    </div>
+  </section>
+
+  <!-- 本次结果 -->
+  <section class="panel" id="resultCard" hidden>
+    <h2><span class="n">2</span>生成结果<span class="aside" id="resAside"></span></h2>
+    <div id="resultBody"></div>
+  </section>
+
+  <!-- 历史 -->
+  <section class="panel" id="histCard">
+    <h2><span class="n" id="histN">2</span>最近生成<span class="aside">保留在本机，重启后仍在</span></h2>
+    <div class="hlist" id="histList"><div class="empty">正在读取…</div></div>
+  </section>
+
+  <div class="foot-note">
+    本页面由 <code>webui.py</code> 在本机提供（127.0.0.1），不联网、不上传；接收页：<a id="recvLink" href="#" target="_blank" rel="noopener" style="color:var(--accent)"></a>
+  </div>
+</div>
+
+<!-- 浮窗 -->
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <!-- 进度视图 -->
+    <div id="mProgress">
+      <div class="mtitle" id="mTitle">正在生成…</div>
+      <div class="msub" id="mSub">请稍候，生成期间请勿关闭本页面</div>
+      <div class="ringwrap">
+        <div class="ringbox">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="bg" cx="60" cy="60" r="50" fill="none" stroke-width="10"/>
+            <circle class="fg" id="ringFg" cx="60" cy="60" r="50" fill="none" stroke-width="10"/>
+          </svg>
+          <div class="ringtxt"><b id="mPct">0%</b><small id="mStageName">准备中</small></div>
+        </div>
+      </div>
+      <div class="mmsg" id="mMsg">正在提交…</div>
+      <ol class="steps" id="mSteps"></ol>
+      <div class="mfoot">
+        <span class="el" id="mElapsed">已用 0.0 秒</span>
+        <button class="btn ghost sm" id="btnBg" type="button">转入后台</button>
+      </div>
+    </div>
+
+    <!-- 完成视图 -->
+    <div id="mResult" hidden></div>
+
+    <!-- 失败视图 -->
+    <div id="mError" hidden>
+      <div class="mres-ic bad">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
+      </div>
+      <div class="mtitle" style="text-align:center">生成失败</div>
+      <div class="msub" style="text-align:center;margin-bottom:12px">请根据下面的提示调整后重试</div>
+      <div class="cerr" id="mErrText"></div>
+      <div class="mfoot" style="margin-top:14px">
+        <span></span>
+        <button class="btn primary" id="btnErrClose" type="button">返回修改</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------------- 状态 ----------------
+  var S = {
+    tab: 'file',
+    file: null,
+    mdTouched: false,
+    single: false,
+    job: null,
+    running: false,
+    modalClosed: false,
+    pollTimer: null,
+    clockTimer: null,
+    startedAt: 0,
+    lastResult: null,
+    lastJob: null
+  };
+
+  var ALLOWED_EXT = ['.docx', '.md', '.markdown', '.txt', '.text', '.log', '.csv', '.json', '.xml', '.html', '.htm'];
+  var MAX_UPLOAD = 6 * 1024 * 1024;
+  var MAX_TEXT_BYTES = 600 * 1024;
+  var RING_C = 2 * Math.PI * 50;
+
+  // ---------------- 工具 ----------------
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function bytesHuman(n) {
+    if (n == null) return '';
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1024 / 1024).toFixed(2) + ' MB';
+  }
+  function extOf(name) {
+    var i = String(name || '').lastIndexOf('.');
+    return i < 0 ? '' : name.slice(i).toLowerCase();
+  }
+  function baseName(name) {
+    return String(name || '').replace(/\.[^.]+$/, '');
+  }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function shortTime(s) {
+    // "2026-12-25 10:31:02" -> "12-25 10:31"
+    if (!s) return '';
+    var m = /^\d{4}-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(s);
+    return m ? m[1] + '-' + m[2] + ' ' + m[3] + ':' + m[4] : s;
+  }
+  function toast(msg, ms) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, ms || 3200);
+  }
+  function copyText(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(txt).then(function () { return true; }, function () { return fallbackCopy(txt); });
+    }
+    return Promise.resolve(fallbackCopy(txt));
+  }
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+  function abToB64(buf) {
+    var bytes = new Uint8Array(buf), chunk = 0x8000, parts = [];
+    for (var i = 0; i < bytes.length; i += chunk) {
+      parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunk)));
+    }
+    return btoa(parts.join(''));
+  }
+
+  // ---------------- 头部接收页链接 ----------------
+  // 占位地址：页面加载后会从 /api/info 读取实际配置（--receiver / AIRBRIDGE_RECEIVER）
+  $('recvLink').href = 'https://receiver.example.com/airbridge/';
+  $('recvLink').textContent = 'https://receiver.example.com/airbridge/';
+
+  // ---------------- 选项卡 ----------------
+  function setTab(tab) {
+    S.tab = tab;
+    $('tabFile').classList.toggle('on', tab === 'file');
+    $('tabText').classList.toggle('on', tab === 'text');
+    $('tabFile').setAttribute('aria-selected', tab === 'file');
+    $('tabText').setAttribute('aria-selected', tab === 'text');
+    $('paneFile').hidden = tab !== 'file';
+    $('paneText').hidden = tab !== 'text';
+    hideErr();
+    refreshPlaceholder();
+    if (tab === 'text') setTimeout(function () { $('textArea').focus(); }, 30);
+  }
+  $('tabFile').onclick = function () { setTab('file'); };
+  $('tabText').onclick = function () { setTab('text'); };
+
+  function refreshPlaceholder() {
+    var ph;
+    if (S.tab === 'file') ph = S.file ? baseName(S.file.name) : '默认取文件名';
+    else ph = '默认“文本材料”';
+    $('nameInput').placeholder = ph;
+  }
+
+  // ---------------- 文件 ----------------
+  function showErr(msg) {
+    var e = $('formErr');
+    e.textContent = msg;
+    e.hidden = false;
+  }
+  function hideErr() { $('formErr').hidden = true; }
+
+  function pickFile(f) {
+    if (!f) return;
+    var ext = extOf(f.name);
+    if (ext === '.doc') {
+      showErr('老版 .doc 二进制格式无法用标准库解析：请在 Word 中“另存为 .docx”或 .txt 后再上传。');
+      return;
+    }
+    if (ext === '.pdf') {
+      showErr('PDF 无法用标准库抽取文本：请先转成 .docx 或 .txt 后再上传。');
+      return;
+    }
+    if (ALLOWED_EXT.indexOf(ext) < 0) {
+      showErr('不支持的文件类型 “' + ext + '”。支持：.docx / .md / .txt 及 .csv .json .xml .html 等纯文本。');
+      return;
+    }
+    if (f.size === 0) { showErr('文件为空，请重新选择。'); return; }
+    if (f.size > MAX_UPLOAD) {
+      showErr('文件过大（' + bytesHuman(f.size) + '），单次上限 6 MB；请拆分后再传。');
+      return;
+    }
+    hideErr();
+    S.file = f;
+    S.mdTouched = false;
+    renderChip();
+    refreshPlaceholder();
+    var sug = baseName(f.name);
+    if (!$('nameInput').value.trim()) $('nameInput').value = sug.slice(0, 120);
+  }
+
+  function renderChip() {
+    var f = S.file;
+    if (!f) { $('chipWrap').hidden = true; $('drop').hidden = false; return; }
+    $('drop').hidden = true;
+    $('chipWrap').hidden = false;
+    var ext = extOf(f.name);
+    var ic = ext === '.docx' ? 'docx' : (ext === '.md' || ext === '.markdown' ? 'md' : (ext === '.txt' || ext === '.text' ? 'txt' : 'other'));
+    $('chipIc').className = 'fic ' + ic;
+    $('chipIc').textContent = (ext.replace('.', '') || 'FILE').slice(0, 5);
+    $('chipName').textContent = f.name;
+    $('chipMeta').textContent = bytesHuman(f.size) + ' · ' + (f.lastModified ? new Date(f.lastModified).toLocaleString() : '');
+    var note;
+    if (ext === '.docx') note = 'Word 文档：解析标题 / 列表 / 表格 → Markdown；图片保留占位符，字体字号版式不迁移。';
+    else if (ext === '.md' || ext === '.markdown') note = 'Markdown 文档：按原结构解析（标题 / 列表 / 加粗 / 表格 / 代码 / 链接）。';
+    else note = '纯文本文件：默认原样传输；如内容含 Markdown 排版，可勾选下方选项按 Markdown 解析。';
+    $('chipNote').textContent = note;
+
+    // 纯文本类才显示“按 Markdown 解析”复选
+    var isPlain = !(ext === '.docx' || ext === '.md' || ext === '.markdown');
+    $('chipExtra').innerHTML = '';
+    if (isPlain) {
+      var lab = document.createElement('label');
+      lab.className = 'check';
+      lab.innerHTML = '<input type="checkbox" id="fileMdCheck"><span>按 Markdown 解析（保留标题 / 列表 / 加粗 / 表格）</span>';
+      $('chipExtra').appendChild(lab);
+      var cb = lab.querySelector('input');
+      cb.checked = false;
+      cb.onchange = function () { S.mdTouched = true; };
+    }
+  }
+
+  function clearFile() {
+    S.file = null;
+    $('fileInput').value = '';
+    $('nameInput').value = '';
+    renderChip();
+    refreshPlaceholder();
+    hideErr();
+  }
+
+  $('drop').onclick = function () { $('fileInput').click(); };
+  $('drop').onkeydown = function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileInput').click(); }
+  };
+  $('fileInput').onchange = function () { pickFile(this.files && this.files[0]); };
+  $('btnRepick').onclick = function () { $('fileInput').click(); };
+  $('btnClearFile').onclick = function () { clearFile(); setTab('file'); };
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    $('drop').addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); $('drop').classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    $('drop').addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); $('drop').classList.remove('over'); });
+  });
+  $('drop').addEventListener('drop', function (e) {
+    var dt = e.dataTransfer;
+    if (!dt) return;
+    if (dt.files && dt.files.length) { pickFile(dt.files[0]); return; }
+    var txt = dt.getData('text/plain');
+    if (txt) {
+      setTab('text');
+      $('textArea').value = txt;
+      onTextInput();
+      toast('已把拖入的文字填入“录入文本”');
+    }
+  });
+  // 阻止拖到页面其它位置时浏览器直接打开文件
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+
+  // ---------------- 文本 ----------------
+  var MD_RE = [
+    /^#{1,6}\s+\S/m,
+    /^\s*[-*+]\s+\S/m,
+    /^\s*\d+[.)]\s+\S/m,
+    /\*\*[^*\n]+\*\*/,
+    /^\s*\|.+\|\s*$/m,
+    /^\s*```/m,
+    /^\s*>\s+\S/m,
+    /!\[[^\]]*\]\([^)]+\)/m
+  ];
+  function looksMarkdown(s) {
+    return MD_RE.some(function (re) { return re.test(s); });
+  }
+  function onTextInput() {
+    var v = $('textArea').value;
+    var lines = v ? v.split(/\r?\n/).length : 0;
+    $('charCount').textContent = v.length + ' 字 · ' + lines + ' 行';
+    if (!S.mdTouched) {
+      var md = looksMarkdown(v);
+      $('mdCheck').checked = md;
+      $('mdHint').hidden = !md;
+    }
+    if (v.trim()) hideErr();
+  }
+  $('textArea').addEventListener('input', onTextInput);
+  $('mdCheck').addEventListener('change', function () {
+    S.mdTouched = true;
+    $('mdHint').hidden = true;
+  });
+
+  // ---------------- 模式 ----------------
+  function readMode() {
+    var r = document.querySelector('input[name="mode"]:checked');
+    return r ? r.value : 'multi';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="mode"]'), function (r) {
+    r.addEventListener('change', function () {
+      S.single = r.value === 'single' && r.checked;
+      if (S.single) {
+        var n = S.tab === 'text' ? $('textArea').value.length : 0;
+        if (n > 950) toast('当前内容约 ' + n + ' 字，超过单张二维码容量（约 900 汉字），建议用多帧轮播');
+      }
+    });
+  });
+
+  // ---------------- 校验 & 提交 ----------------
+  function collectSync() {
+    var name = $('nameInput').value.trim();
+    var as_md;
+    if (S.tab === 'file') {
+      if (!S.file) throw new Error('请先选择要传输的文件（或切到“录入文本”）。');
+      var ext = extOf(S.file.name);
+      if (ext === '.md' || ext === '.markdown' || ext === '.docx') as_md = true;
+      else { var cb = $('fileMdCheck'); as_md = !!(cb && cb.checked); }
+    } else {
+      var txt = $('textArea').value;
+      if (!txt.trim()) throw new Error('请输入要传输的文本内容。');
+      as_md = $('mdCheck').checked;
+    }
+    // 前端粗校验，服务端还会再校验
+    var interval = parseFloat($('optInterval').value);
+    if (isNaN(interval)) interval = 1.2;
+    var chunk = parseInt($('optChunk').value, 10);
+    if (isNaN(chunk)) chunk = 1000;
+    return {
+      single: readMode() === 'single',
+      as_md: as_md, interval: interval, chunk: chunk, ecc: $('optEcc').value, name: name
+    };
+  }
+
+  function submit() {
+    if (S.running) return;
+    hideErr();
+    var opts;
+    try { opts = collectSync(); } catch (e) { showErr(e.message); return; }
+
+    var payload;
+    if (S.tab === 'file') {
+      var f = S.file;
+      payload = {
+        mode: 'file', filename: f.name, as_md: opts.as_md, name: opts.name,
+        single: opts.single, interval: opts.interval, chunk: opts.chunk, ecc: opts.ecc,
+        content_b64: ''
+      };
+    } else {
+      payload = {
+        mode: 'text', text: $('textArea').value, as_md: opts.as_md, name: opts.name,
+        single: opts.single, interval: opts.interval, chunk: opts.chunk, ecc: opts.ecc
+      };
+    }
+
+    S.running = true;
+    S.modalClosed = false;
+    setBusy(true);
+    openModal('progress');
+    setProgress(0, '准备中', '正在提交…', 0);
+    renderSteps(opts.single ? 'single' : 'multi', -1);
+    S.startedAt = Date.now();
+    startClock();
+
+    var send = S.tab === 'file'
+      ? readFileB64(S.file).then(function (b64) { payload.content_b64 = b64; return payload; })
+      : Promise.resolve(payload);
+
+    send.then(function (pl) {
+      return fetch('/api/generate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pl)
+      }).then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); });
+    }).then(function (res) {
+      if (!res.data || !res.data.ok) {
+        throw new Error((res.data && res.data.error) || ('提交失败（HTTP ' + res.status + '）'));
+      }
+      S.job = res.data.job.id;
+      S.single = opts.single;
+      pollOnce();
+    }).catch(function (e) {
+      finishClientError(e && e.message ? e.message : String(e));
+    });
+  }
+
+  function readFileB64(f) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        try { resolve(abToB64(fr.result)); } catch (e) { reject(new Error('读取文件失败：' + e.message)); }
+      };
+      fr.onerror = function () { reject(new Error('读取文件失败，请重试。')); };
+      fr.readAsArrayBuffer(f);
+    });
+  }
+
+  function setBusy(b) {
+    $('btnGen').disabled = b;
+    $('btnGenTxt').textContent = b ? '生成中…' : '生成二维码播放页';
+  }
+
+  // ---------------- 轮询 ----------------
+  function pollOnce() {
+    if (!S.job) return;
+    var jid = S.job;
+    fetch('/api/job?id=' + encodeURIComponent(jid), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (jid !== S.job) return;
+        if (!d || !d.ok || !d.job) {
+          finishClientError((d && d.error) || '任务状态读取失败，请查看服务端窗口输出。');
+          return;
+        }
+        var j = d.job;
+        S.lastJob = j;
+        if (j.state === 'running') {
+          updProgress(j);
+          S.pollTimer = setTimeout(pollOnce, 140);
+        } else if (j.state === 'done') {
+          finishDone(j);
+        } else {
+          finishJobError(j.error || '生成失败');
+        }
+      })
+      .catch(function () {
+        // 服务端短暂不可达时重试
+        if (jid === S.job) S.pollTimer = setTimeout(pollOnce, 450);
+      });
+  }
+
+  // ---------------- 进度弹窗 ----------------
+  function openModal(view) {
+    $('overlay').hidden = false;
+    $('mProgress').hidden = view !== 'progress';
+    $('mResult').hidden = view !== 'result';
+    $('mError').hidden = view !== 'error';
+  }
+  function closeModal() {
+    $('overlay').hidden = true;
+    stopClock();
+  }
+  function startClock() {
+    stopClock();
+    S.clockTimer = setInterval(function () {
+      var s = (Date.now() - S.startedAt) / 1000;
+      $('mElapsed').textContent = '已用 ' + s.toFixed(1) + ' 秒';
+    }, 100);
+  }
+  function stopClock() {
+    if (S.clockTimer) { clearInterval(S.clockTimer); S.clockTimer = null; }
+  }
+
+  var STAGE_LABELS = {
+    multi: ['解析输入', '压缩并分帧', '逐帧生成二维码', '组装播放页 player.html'],
+    single: ['解析输入', '编码二维码', '渲染图像', '保存产物']
+  };
+  var STAGE_INDEX = {
+    multi: { queued: 0, parse: 0, pack: 1, qr: 2, save: 3, player: 3, encode: 1, done: 4 },
+    single: { queued: 0, parse: 0, encode: 1, qr: 2, save: 3, done: 4 }
+  };
+  var STAGE_NAMES = {
+    queued: '排队中', parse: '解析输入', pack: '压缩分帧', qr: '生成二维码',
+    save: '保存产物', player: '组装播放页', encode: '编码二维码', done: '完成'
+  };
+
+  function renderSteps(kind, activeIdx) {
+    var labels = STAGE_LABELS[kind] || STAGE_LABELS.multi;
+    var ol = $('mSteps');
+    ol.innerHTML = '';
+    labels.forEach(function (lb, i) {
+      var li = document.createElement('li');
+      li.className = i < activeIdx ? 'done' : (i === activeIdx ? 'active' : '');
+      li.innerHTML = '<span class="dot"></span><span>' + esc(lb) + '</span>';
+      ol.appendChild(li);
+    });
+  }
+  function markSteps(kind, activeIdx) {
+    var lis = $('mSteps').children;
+    for (var i = 0; i < lis.length; i++) {
+      lis[i].className = i < activeIdx ? 'done' : (i === activeIdx ? 'active' : '');
+    }
+  }
+
+  function setProgress(pct, stageName, msg, elapsed) {
+    pct = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    $('ringFg').style.strokeDasharray = RING_C.toFixed(1);
+    $('ringFg').style.strokeDashoffset = (RING_C * (1 - pct / 100)).toFixed(1);
+    $('mPct').textContent = pct + '%';
+    $('mStageName').textContent = stageName || '';
+    $('mMsg').textContent = msg || '';
+    if (typeof elapsed === 'number') $('mElapsed').textContent = '已用 ' + elapsed.toFixed(1) + ' 秒';
+  }
+
+  function updProgress(j) {
+    var kind = (S.lastJob && S.lastJob.input && S.lastJob.input.single) ? 'single' : (S.single ? 'single' : 'multi');
+    // 优先用服务端阶段映射
+    var idx = (STAGE_INDEX[kind] || STAGE_INDEX.multi)[j.stage];
+    if (idx == null) idx = j.percent < 12 ? 0 : (j.percent < 22 ? 1 : (j.percent < 92 ? 2 : 3));
+    if ($('mSteps').children.length === 0) renderSteps(kind, idx);
+    markSteps(kind, idx);
+    setProgress(j.percent, STAGE_NAMES[j.stage] || '处理中', j.message || '正在生成…', j.elapsed);
+  }
+
+  // ---------------- 完成 / 失败 ----------------
+  function finishDone(job) {
+    S.running = false;
+    S.job = null;
+    if (S.pollTimer) { clearTimeout(S.pollTimer); S.pollTimer = null; }
+    stopClock();
+    setBusy(false);
+    var res = job.result;
+    S.lastResult = res;
+    renderResultCard(res);
+    loadHistory();
+    if (S.modalClosed) {
+      toast('生成完成：' + (res.name || '材料') + '（' + (res.mode === 'single' ? '单张二维码' : res.frames + ' 帧') + '），可在页面点“打开播放页”', 4200);
+    } else {
+      $('mProgress').hidden = true;
+      $('mError').hidden = true;
+      $('mResult').hidden = false;
+      $('mResult').innerHTML = renderResultInner(res, true);
+      bindResult($('mResult'));
+    }
+  }
+
+  function finishJobError(msg) {
+    S.running = false;
+    S.job = null;
+    if (S.pollTimer) { clearTimeout(S.pollTimer); S.pollTimer = null; }
+    stopClock();
+    setBusy(false);
+    loadHistory();
+    if (S.modalClosed) {
+      toast('生成失败：' + msg, 4200);
+      showErr(msg);
+    } else {
+      openModal('error');
+      $('mErrText').textContent = msg;
+    }
+  }
+  function finishClientError(msg) {
+    S.running = false;
+    S.job = null;
+    if (S.pollTimer) { clearTimeout(S.pollTimer); S.pollTimer = null; }
+    stopClock();
+    setBusy(false);
+    closeModal();
+    showErr(msg);
+  }
+
+  // ---------------- 结果渲染 ----------------
+  function renderResultCard(res) {
+    $('resultCard').hidden = false;
+    $('histN').textContent = '3';
+    $('resAside').textContent = (res.name || '未命名') + ' · ' + shortTime(res.created) + ' · 会话 ' + res.job;
+    $('resultBody').innerHTML = renderResultInner(res, false);
+    bindResult($('resultBody'));
+  }
+
+  function artifactsHtml(res) {
+    var d = res.artifacts_dir || '';
+    if (!d) return '<span class="el">产物已保存到本机</span>';
+    var shown = d.length > 44 ? '…' + d.slice(-43) : d;
+    return '<span class="el" title="' + esc(d) + '">产物目录：' + esc(shown) + '</span>';
+  }
+
+  function modalFootHtml(res) {
+    return '<div class="mfoot" style="margin-top:14px">' +
+      '<button class="btn ghost sm" type="button" data-close-modal>关闭，继续下一份</button>' +
+      artifactsHtml(res) +
+      '</div>';
+  }
+
+  function renderResultInner(res, inModal) {
+    var h = '';
+    if (res.mode === 'single') {
+      if (inModal) {
+        h += '<div class="res-head">' +
+          '<span class="res-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
+          '<span class="res-title">生成完成 · 单张二维码</span>' +
+          '<span class="res-name" title="' + esc(res.name) + '">' + esc(res.name || '文本材料') + '</span>' +
+          '</div>';
+      }
+      h += '<div class="singlewrap">' +
+        '<img src="' + esc(res.single_url) + '?t=' + Date.now() + '" alt="单张二维码">' +
+        '<div style="flex:1 1 240px;min-width:200px">' +
+          '<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">' +
+            '<div class="tile"><div class="k">内容</div><div class="v">' + esc(res.chars) + ' 字</div><div class="s">' + bytesHuman(res.raw_len) + ' UTF-8</div></div>' +
+            '<div class="tile"><div class="k">二维码</div><div class="v">v' + esc(res.qr_version) + '</div><div class="s">' + esc(res.qr_size) + '×' + esc(res.qr_size) + ' 模块 · ' + esc(res.scale) + ' px/模块</div></div>' +
+            '<div class="tile"><div class="k">图片</div><div class="v">' + bytesHuman(res.single_bytes) + '</div><div class="s">PNG · 纠错 ' + esc(res.ecc) + '</div></div>' +
+          '</div>' +
+          (res.near_limit ? '<div class="notes" style="margin-top:10px"><div class="nh">内容接近单张容量上限，屏上直扫可能挑设备；建议改用多帧轮播。</div></div>' : '') +
+          '<div class="actrow">' +
+            '<a class="btn primary" target="_blank" rel="noopener" href="' + esc(res.single_url) + '">新标签页打开二维码图片 ↗</a>' +
+            '<span class="acthint">接收设备用微信 / 系统相机直接扫码，即可识别出<b>纯文本</b>。' + (inModal ? '' : '需要带格式内容请用“多帧轮播”模式。') + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+      if (inModal) h += modalFootHtml(res);
+      return h;
+    }
+
+    // 多帧
+    var notes = res.notes || [];
+    if (inModal) {
+      h += '<div class="res-head">' +
+        '<span class="res-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
+        '<span class="res-title">生成完成</span>' +
+        '<span class="res-name" title="' + esc(res.name) + '">' + esc(res.name || '材料') + '</span>' +
+        '</div>';
+    }
+    h += '<div class="tiles">' +
+      '<div class="tile"><div class="k">会话 ID</div><div class="v mono">AB1 · ' + esc(res.sid) + '</div><div class="s">接收页自动按它分组</div></div>' +
+      '<div class="tile"><div class="k">帧数</div><div class="v">' + esc(res.frames) + ' 帧</div><div class="s">每帧 ' + esc(res.chunk) + ' 字节 · 停留 ' + esc(res.interval) + ' 秒</div></div>' +
+      '<div class="tile"><div class="k">正文</div><div class="v">' + esc(res.chars) + ' 字</div><div class="s">' + bytesHuman(res.raw_len) + ' → ' + bytesHuman(res.clen) + '（压缩）</div></div>' +
+      '<div class="tile"><div class="k">对照短码</div><div class="v mono">' + esc(res.sha_short) + '</div><div class="s">接收页校验通过后应显示同一串</div></div>' +
+      '<div class="tile"><div class="k">二维码</div><div class="v">v' + esc(res.qr_version) + ' · ' + esc(res.qr_size) + '×' + esc(res.qr_size) + '</div><div class="s">' + esc(res.scale) + ' px/模块 · 纠错 ' + esc(res.ecc) + '</div></div>' +
+      '<div class="tile"><div class="k">预估扫屏</div><div class="v">约 ' + Math.round(res.est) + ' 秒</div><div class="s">播放页 ' + bytesHuman(res.player_bytes) + ' · 建议多留 30%</div></div>' +
+      '</div>';
+
+    if (notes.length) {
+      h += '<div class="notes"><div class="nh">保真体检 · 以下内容会降级或丢弃</div><ul>';
+      notes.forEach(function (n) { h += '<li>' + esc(n) + '</li>'; });
+      h += '</ul></div>';
+    } else {
+      h += '<div class="notes none"><div class="nh">保真体检：未发现需要降级提示的格式项</div></div>';
+    }
+
+    h += '<div class="actrow">' +
+      '<a class="btn primary" data-open-player target="_blank" rel="noopener" href="' + esc(res.player_url) + '">' +
+        '打开播放页（新标签页）' +
+        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>' +
+      '</a>' +
+      '<button class="btn ghost" type="button" data-copy-sha="' + esc(res.sha) + '">复制完整 SHA-256</button>' +
+      '<span class="acthint">新标签页打开后按 <b>F</b> 或点“全屏”播放；接收设备打开接收页 <a href="' + esc(res.receiver || '') + '" target="_blank" rel="noopener" style="color:var(--accent)">接收页</a> 对准屏幕扫码，收齐并校验通过后即可导出 Word / PDF。</span>' +
+      '</div>';
+    if (inModal) {
+      h += modalFootHtml(res);
+    }
+    return h;
+  }
+
+  function bindResult(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-copy-sha]'), function (b) {
+      b.onclick = function () {
+        copyText(b.getAttribute('data-copy-sha')).then(function (ok) {
+          toast(ok ? '完整 SHA-256 已复制' : '复制失败，请手动选择文本');
+        });
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-close-modal]'), function (b) {
+      b.onclick = function () { closeModal(); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-open-player]'), function (a) {
+      a.addEventListener('click', function () {
+        toast('已在新标签页打开播放页；请切到新标签页并全屏', 3000);
+      });
+    });
+  }
+
+  // ---------------- 历史 ----------------
+  function loadHistory() {
+    fetch('/api/jobs', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) throw new Error('bad');
+      renderHistory(d.jobs || []);
+    }).catch(function () {
+      $('histList').innerHTML = '<div class="empty">读取历史记录失败（服务端可能已停止）。</div>';
+    });
+  }
+  function renderHistory(jobs) {
+    var box = $('histList');
+    if (!jobs.length) {
+      box.innerHTML = '<div class="empty">还没有生成记录。选好材料点“生成二维码播放页”即可。</div>';
+      return;
+    }
+    var h = '';
+    jobs.forEach(function (j) {
+      var meta = [];
+      meta.push(shortTime(j.created));
+      if (j.mode === 'single') meta.push('单张');
+      else if (j.frames) meta.push(j.frames + ' 帧');
+      if (j.chars) meta.push(j.chars + ' 字');
+      if (j.sid) meta.push('会话 ' + j.sid);
+      if (j.sha_short) meta.push(j.sha_short);
+      if (j.est) meta.push('约 ' + Math.round(j.est) + ' 秒');
+      var href = j.player_url || j.single_url || '';
+      var btn = '';
+      if (j.state === 'done' && href) {
+        btn = '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(href) + '">' + (j.mode === 'single' ? '打开图片 ↗' : '打开播放页 ↗') + '</a>';
+      } else if (j.state === 'running') {
+        btn = '<span class="tag" style="background:#eef4ff;border-color:#c7d7fe;color:var(--accent)">生成中…</span>';
+      } else {
+        btn = '<span class="tag" style="background:var(--err-bg);border-color:var(--err-line);color:var(--err)">失败</span>';
+      }
+      h += '<div class="hrow' + (j.state === 'error' ? ' err' : '') + '">' +
+        '<div class="hmain"><div class="hname">' + esc(j.name || '未命名材料') + '</div>' +
+        '<div class="hmeta">' + esc(meta.join(' · ')) + '</div></div>' + btn + '</div>';
+    });
+    box.innerHTML = h;
+  }
+
+  // ---------------- 浮窗按钮 / 键盘 ----------------
+  $('btnBg').onclick = function () {
+    if (!S.running) { closeModal(); return; }
+    S.modalClosed = true;
+    closeModal();
+    toast('已转入后台，生成完成后会提示；也可在“最近生成”里打开');
+    // 后台态立即把结果区占位，避免用户以为没反应
+    $('resultCard').hidden = false;
+    $('resAside').textContent = '生成中…';
+    $('resultBody').innerHTML = '<div class="empty">正在后台生成，完成后这里会出现“打开播放页”按钮。</div>';
+  };
+  $('btnErrClose').onclick = function () { closeModal(); };
+
+  $('overlay').addEventListener('mousedown', function (e) {
+    if (e.target !== $('overlay')) return;
+    if (S.running) { $('btnBg').click(); }
+    else closeModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('overlay').hidden) {
+      if (S.running) $('btnBg').click(); else closeModal();
+    }
+  });
+
+  $('btnGen').onclick = submit;
+  // Ctrl/Cmd + Enter 在文本框内直接提交
+  $('textArea').addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submit(); }
+  });
+
+  // ---------------- 初始化 ----------------
+  $('optInterval').addEventListener('change', function () {
+    var v = parseFloat(this.value);
+    if (isNaN(v) || v < 0.5) this.value = '0.5';
+    if (v > 5) this.value = '5';
+  });
+  $('optChunk').addEventListener('change', function () {
+    var v = parseInt(this.value, 10);
+    if (isNaN(v) || v < 200) this.value = '200';
+    if (v > 2100) this.value = '2100';
+  });
+
+  setTab('file');
+  refreshPlaceholder();
+  loadHistory();
+  fetch('/api/jobs', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.ok && d.jobs && d.jobs[0] && d.jobs[0].state === 'done') {
+      // 不自动展开上一次结果，保持界面干净
+    }
+  }).catch(function () {});
+
+  // 服务端配置（接收页地址、是否仅本机）
+  fetch('/api/info', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || !d.ok) return;
+    if (d.receiver) {
+      $('recvLink').href = d.receiver;
+      $('recvLink').textContent = d.receiver;
+      S.receiver = d.receiver;
+    }
+    var tag = document.querySelector('.tag');
+    if (tag && d.host_local === false) {
+      tag.innerHTML = '<i></i>局域网可访问（注意范围）';
+      tag.style.color = 'var(--warn)';
+      tag.style.background = 'var(--warn-bg)';
+      tag.style.borderColor = 'var(--warn-line)';
+    }
+  }).catch(function () {});
+
+  // 供自动化测试/调试使用
+  window.AirBridgeWeb = {
+    state: S, submit: submit, setTab: setTab, pickFile: pickFile,
+    getLastResult: function () { return S.lastResult; }
+  };
+})();
+</script>
+</body>
+</html>

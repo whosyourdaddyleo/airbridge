@@ -1,0 +1,6 @@
+# 统一使用 LF 换行；二进制文件保持原样
+* text=auto eol=lf
+*.png binary
+*.docx binary
+*.jpg binary
+*.ico binary
